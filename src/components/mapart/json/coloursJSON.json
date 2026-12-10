@@ -926,7 +926,20 @@
                 "supportBlockMandatory": false,
                 "flammable": true,
                 "presetIndex": 6
-            }
+            },
+            "7": {
+    "displayName": "Closed Eyeblossom",
+    "validVersions": {
+        "1.21.4": {
+            "NBTName": "closed_eyeblossom",
+            "NBTArgs": {}
+        },
+        "1.21.5": "&1.21.4"
+    },
+    "supportBlockMandatory": true,
+    "flammable": true,
+    "presetIndex": 1
+}
         },
         "mapdatId": 6,
         "colourName": "Iron"
@@ -8946,7 +8959,19 @@
                 "supportBlockMandatory": false,
                 "flammable": false,
                 "presetIndex": 0
-            }
+            },
+            "1": {
+    "displayName": "Shelf Mushroom",
+    "validVersions": {
+        "26.3": {
+            "NBTName": "shelf_mushroom",
+            "NBTArgs": {}
+        }
+    },
+    "supportBlockMandatory": true,
+    "flammable": true,
+    "presetIndex": 1
+}
         },
         "mapdatId": 40,
         "colourName": "Yellow Terracotta"
@@ -9688,19 +9713,6 @@
                 "supportBlockMandatory": false,
                 "flammable": false,
                 "presetIndex": 0
-            },
-            "1": {
-                "displayName": "Closed Eyeblossom",
-                "validVersions": {
-                    "1.21.4": {
-                        "NBTName": "closed_eyeblossom",
-                        "NBTArgs": {}
-                    },
-                    "1.21.5": "&1.21.4"
-                },
-                "supportBlockMandatory": true,
-                "flammable": true,
-                "presetIndex": 1
             }
         },
         "mapdatId": 49,
@@ -9879,7 +9891,19 @@
                 "supportBlockMandatory": false,
                 "flammable": false,
                 "presetIndex": 0
-            }
+            },
+"1": {
+    "displayName": "Red Shrub",
+    "validVersions": {
+        "26.3": {
+            "NBTName": "red_shrub",
+            "NBTArgs": {}
+        }
+    },
+    "supportBlockMandatory": true,
+    "flammable": true,
+    "presetIndex": 1
+}
         },
         "mapdatId": 52,
         "colourName": "Crimson Nylium"
