@@ -26,7 +26,8 @@ var optionValue_dithering_propagation_blue;
 
 var colourSetsToUse = []; // colourSetIds and shades to use in map
 var exactColourCache = new Map(); // for mapping RGB that exactly matches in coloursJSON to colourSetId and tone
-var colourCache = new Map(); // cache for reusing colours in identical pixels
+var colourCache = new Map(); // single-colour matching cache
+var colourCache2 = new Map(); // two-colour matching cache
 var labCache = new Map();
 var lab50Cache = new Map();
 var lab65Cache = new Map();
@@ -356,8 +357,8 @@ function squaredEuclideanMetricColours(pixel1, pixel2) {
 
 function findClosestColourSetIdAndToneAndRGBTo(pixelRGB) {
   let RGBBinary = (pixelRGB[0] << 16) + (pixelRGB[1] << 8) + pixelRGB[2]; // injective mapping RGB to concatenated binaries
-  if (colourCache.has(RGBBinary)) {
-    return colourCache.get(RGBBinary);
+if (colourCache2.has(RGBBinary)) {
+  return colourCache2.get(RGBBinary);
   } else {
     let shortestDistance = 9999999;
     let closestPixel;
@@ -420,7 +421,7 @@ function findClosest2ColourSetIdAndToneAndRGBTo(pixelRGB) {
       closestPixel2 = closestPixel1; // if closestPixel1 is a better fit to closestPixel2 than closestPixel2 is to the actual pixel
     }
     let newPixels = [shortestDistance1, shortestDistance2, closestPixel1, closestPixel2];
-    colourCache.set(RGBBinary, newPixels);
+  colourCache2.set(RGBBinary, newPixels);
     return newPixels;
   }
 }
@@ -477,7 +478,17 @@ function exactRGBToColourSetIdAndTone(pixelRGB) {
 }
 
 function isSupportBlockMandatoryForColourSetIdAndTone(colourSetIdAndTone) {
-  return coloursJSON[colourSetIdAndTone.colourSetId].blocks[selectedBlocks[colourSetIdAndTone.colourSetId]].supportBlockMandatory;
+  if (!colourSetIdAndTone || colourSetIdAndTone.colourSetId == null) {
+    return false;
+  }
+
+  const colourSet = coloursJSON[colourSetIdAndTone.colourSetId];
+  if (!colourSet) {
+    return false;
+  }
+
+  const block = colourSet.blocks[selectedBlocks[colourSetIdAndTone.colourSetId]];
+  return block?.supportBlockMandatory === true;
 }
 
 function colourSetIdAndToneToRGB(colourSetId, tone) {
@@ -559,9 +570,15 @@ function getMapartImageDataAndMaterials() {
 
     let closestColourSetIdAndTone;
     if (
-      optionValue_modeNBTOrMapdat === MapModes.MAPDAT.uniqueId &&
       optionValue_transparency &&
-      canvasImageData.data[indexA] < optionValue_transparencyTolerance
+      canvasImageData.data[indexA] < optionValue_transparencyTolerance &&
+      (
+        optionValue_modeNBTOrMapdat === MapModes.MAPDAT.uniqueId ||
+        (
+          optionValue_modeNBTOrMapdat === MapModes.SCHEMATIC_NBT.uniqueId &&
+          selectedBlocks[alphaColorIdx] > -1
+        )
+      )
     ) {
       // we specially reserve 0,0,0,0 for transparent in mapdats
       canvasImageData.data[indexR] = 0;
@@ -768,7 +785,7 @@ function getMapartImageDataAndMaterials() {
                   ]);
                   if (
                     // first under-support block
-                    coloursBlock0.tone === "light" ||
+                    coloursBlock0?.tone === "light" ||
                     closestColourSetIdAndTone.tone === "dark" ||
                     (closestColourSetIdAndTone.tone === "normal" && isSupportBlockMandatoryForColourSetIdAndTone(closestColourSetIdAndTone)) ||
                     isSupportBlockMandatoryForColourSetIdAndTone(coloursBlock0)
@@ -828,18 +845,18 @@ function getMapartImageDataAndMaterials() {
                   const coloursBlock_south = closestColourSetIdAndTone;
                   if (
                     // first under-support block
-                    coloursBlock.tone === "light" ||
+                    coloursBlock?.tone === "light" ||
                     coloursBlock_south.tone === "dark" ||
                     (coloursBlock_south.tone === "normal" && isSupportBlockMandatoryForColourSetIdAndTone(coloursBlock_south)) ||
                     isSupportBlockMandatoryForColourSetIdAndTone(coloursBlock) ||
-                    (coloursBlock.tone === "normal" && isSupportBlockMandatoryForColourSetIdAndTone(coloursBlock_north))
+                    (coloursBlock?.tone === "normal" && isSupportBlockMandatoryForColourSetIdAndTone(coloursBlock_north))
                   ) {
                     maps[whichMap_y][whichMap_x].supportBlockCount += 1;
                   }
                   if (
                     // second under-support block
                     (coloursBlock_south.tone === "dark" && isSupportBlockMandatoryForColourSetIdAndTone(coloursBlock_south)) ||
-                    (coloursBlock.tone === "light" && isSupportBlockMandatoryForColourSetIdAndTone(coloursBlock_north))
+                    (coloursBlock?.tone === "light" && isSupportBlockMandatoryForColourSetIdAndTone(coloursBlock_north))
                   ) {
                     maps[whichMap_y][whichMap_x].supportBlockCount += 1;
                   }
@@ -874,7 +891,7 @@ function getMapartImageDataAndMaterials() {
                     canvasImageData.data[coloursBlock_north_index + 1],
                     canvasImageData.data[coloursBlock_north_index + 2],
                   ]);
-                  if (coloursBlock_north.tone === "light" || closestColourSetIdAndTone.tone === "dark") {
+                  if (coloursBlock_north?.tone === "light" || closestColourSetIdAndTone.tone === "dark") {
                     maps[whichMap_y][whichMap_x].supportBlockCount += 1;
                   }
                   break;
@@ -897,6 +914,15 @@ function getMapartImageDataAndMaterials() {
 }
 
 onmessage = (e) => {
+  colourSetsToUse = [];
+exactColourCache.clear();
+colourCache.clear();
+colourCache2.clear();
+labCache.clear();
+lab50Cache.clear();
+lab65Cache.clear();
+hctCache.clear();
+maps = [];
   coloursJSON = e.data.body.coloursJSON;
   MapModes = e.data.body.MapModes;
   WhereSupportBlocksModes = e.data.body.WhereSupportBlocksModes;
