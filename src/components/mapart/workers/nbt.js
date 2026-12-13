@@ -9,6 +9,7 @@ var MapModes;
 var WhereSupportBlocksModes;
 var optionValue_version;
 var optionValue_staircasing;
+var optionValue_outline2DMaterial;
 var optionValue_whereSupportBlocks;
 var optionValue_supportBlock;
 var pixelsData;
@@ -404,11 +405,17 @@ class Map_NBT {
     }
 
     let mostCommonColourSetId = null;
-    let mostCommonCount = 0;
-    for (const [colourSetId, count] of materialCounts.entries()) {
-      if (count > mostCommonCount) {
-        mostCommonColourSetId = colourSetId;
-        mostCommonCount = count;
+    if (optionValue_outline2DMaterial && optionValue_outline2DMaterial !== "auto") {
+      if ((materialCounts.get(optionValue_outline2DMaterial) || 0) > 0) {
+        mostCommonColourSetId = optionValue_outline2DMaterial;
+      }
+    } else {
+      let mostCommonCount = 0;
+      for (const [colourSetId, count] of materialCounts.entries()) {
+        if (count > mostCommonCount) {
+          mostCommonColourSetId = colourSetId;
+          mostCommonCount = count;
+        }
       }
     }
     if (mostCommonColourSetId === null) return;
@@ -995,6 +1002,7 @@ onmessage = (e) => {
   WhereSupportBlocksModes = e.data.body.WhereSupportBlocksModes;
   optionValue_version = e.data.body.optionValue_version;
   optionValue_staircasing = e.data.body.optionValue_staircasing;
+  optionValue_outline2DMaterial = e.data.body.optionValue_outline2DMaterial || "auto";
   optionValue_whereSupportBlocks = e.data.body.optionValue_whereSupportBlocks;
   optionValue_supportBlock = e.data.body.optionValue_supportBlock;
   pixelsData = e.data.body.pixelsData;

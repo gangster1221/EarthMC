@@ -41,6 +41,10 @@ class MapSettings extends Component {
       onOptionChange_showGridOverlay,
       optionValue_staircasing,
       onOptionChange_staircasing,
+      optionValue_outline2DMaterial,
+      onOptionChange_outline2DMaterial,
+      currentMaterialsData,
+      selectedBlocks,
       optionValue_whereSupportBlocks,
       onOptionChange_WhereSupportBlocks,
       optionValue_supportBlock,
@@ -289,6 +293,30 @@ class MapSettings extends Component {
         <br />
       </React.Fragment>
     );
+    const outlineMaterialCounts = currentMaterialsData?.outlineMaterialCounts || {};
+    const outlineMaterialOptions = Object.entries(outlineMaterialCounts)
+      .filter(([colourSetId, count]) => count > 0 && selectedBlocks?.[colourSetId] != null && selectedBlocks[colourSetId] !== "-1")
+      .sort((a, b) => b[1] - a[1]);
+    const setting_outline2DShrink =
+      optionValue_modeNBTOrMapdat === MapModes.SCHEMATIC_NBT.uniqueId &&
+      optionValue_staircasing === MapModes.SCHEMATIC_NBT.staircaseModes.OUTLINE.uniqueId ? (
+        <React.Fragment>
+          <b>Shrink:</b>{" "}
+          <select value={optionValue_outline2DMaterial || "auto"} onChange={onOptionChange_outline2DMaterial}>
+            <option value="auto">Automatic (most common material)</option>
+            {outlineMaterialOptions.map(([colourSetId, count]) => {
+              const block = coloursJSON[colourSetId]?.blocks?.[selectedBlocks[colourSetId]];
+              if (!block) return null;
+              return (
+                <option key={colourSetId} value={colourSetId}>
+                  {block.displayName} ({count.toLocaleString()} blocks)
+                </option>
+              );
+            })}
+          </select>
+          <br />
+        </React.Fragment>
+      ) : null;
     let settings_mapModeConditional;
     if (optionValue_modeNBTOrMapdat === MapModes.SCHEMATIC_NBT.uniqueId) {
       settings_mapModeConditional = (
@@ -791,6 +819,7 @@ class MapSettings extends Component {
         {settingGroup_cropping}
         {setting_grid}
         {setting_staircasing}
+        {setting_outline2DShrink}
         {settings_mapModeConditional}
         {setting_betterColour}
         {setting_dithering}

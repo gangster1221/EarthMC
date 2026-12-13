@@ -1,0 +1,22 @@
+MapartCraft - Outline 2D Shrink Feature
+
+This is the complete EarthMC MapartCraft project source with the Outline 2D Shrink selection integrated.
+
+What changed:
+- Added the Shrink selector below Staircasing when Schematic NBT + Outline (2D) are selected.
+- Automatic remains the default and selects the most-used material.
+- Manual choices are populated from materials detected in the current schematic and sorted by block count (descending).
+- The selected material is used by both the online preview worker and NBT generation worker.
+- Existing Outline 2D and Void fallback source from the supplied project is retained.
+
+Install/use:
+1. Extract this archive.
+2. Open a terminal in the extracted EarthMC-Git folder.
+3. Run: npm.cmd install
+4. Run: npm.cmd start
+5. To create a production build on Windows PowerShell, run:
+   $env:DISABLE_ESLINT_PLUGIN="true"
+   $env:GENERATE_SOURCEMAP="false"
+   node .\node_modules\react-scripts\bin\react-scripts.js build
+
+The archive intentionally excludes .git and node_modules. This keeps it portable and avoids replacing your local Git metadata. To publish, copy the changed source files into your existing Git clone and commit/push there, or clone your repository separately.

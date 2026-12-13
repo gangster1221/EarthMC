@@ -15,6 +15,8 @@ var optionValue_modeNBTOrMapdat;
 var optionValue_mapSize_x;
 var optionValue_mapSize_y;
 var optionValue_staircasing;
+var optionValue_outline2DMaterial;
+var outlineMaterialCounts = {};
 var optionValue_whereSupportBlocks;
 var optionValue_transparency;
 var optionValue_transparencyTolerance;
@@ -518,8 +520,10 @@ function applyOutlineToMostCommonMaterial() {
     });
   }));
 
-  const mostCommonMaterial = Object.entries(materialTotals)
-    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  outlineMaterialCounts = { ...materialTotals };
+  const mostCommonMaterial = optionValue_outline2DMaterial && optionValue_outline2DMaterial !== "auto"
+    ? optionValue_outline2DMaterial
+    : Object.entries(materialTotals).sort((a, b) => b[1] - a[1])[0]?.[0];
   if (mostCommonMaterial == null || materialTotals[mostCommonMaterial] === 0) return;
 
   // Collect every pixel belonging to that material, across map boundaries.
@@ -1002,6 +1006,7 @@ lab50Cache.clear();
 lab65Cache.clear();
 hctCache.clear();
 maps = [];
+  outlineMaterialCounts = {};
   coloursJSON = e.data.body.coloursJSON;
   MapModes = e.data.body.MapModes;
   WhereSupportBlocksModes = e.data.body.WhereSupportBlocksModes;
@@ -1014,6 +1019,7 @@ maps = [];
   optionValue_mapSize_x = e.data.body.optionValue_mapSize_x;
   optionValue_mapSize_y = e.data.body.optionValue_mapSize_y;
   optionValue_staircasing = e.data.body.optionValue_staircasing;
+  optionValue_outline2DMaterial = e.data.body.optionValue_outline2DMaterial || "auto";
   optionValue_whereSupportBlocks = e.data.body.optionValue_whereSupportBlocks;
   optionValue_transparency = e.data.body.optionValue_transparency;
   optionValue_transparencyTolerance = e.data.body.optionValue_transparencyTolerance;
@@ -1037,6 +1043,7 @@ maps = [];
       pixels: canvasImageData,
       maps: maps,
       currentSelectedBlocks: selectedBlocks,
+      outlineMaterialCounts: outlineMaterialCounts,
     },
   });
 };

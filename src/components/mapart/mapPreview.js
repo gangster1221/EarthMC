@@ -44,6 +44,7 @@ class MapPreview extends Component {
       prevProps.optionValue_cropImage_percent_x === newProps.optionValue_cropImage_percent_x,
       prevProps.optionValue_cropImage_percent_y === newProps.optionValue_cropImage_percent_y,
       prevProps.optionValue_staircasing === newProps.optionValue_staircasing,
+      prevProps.optionValue_outline2DMaterial === newProps.optionValue_outline2DMaterial,
       prevProps.optionValue_preprocessingEnabled === newProps.optionValue_preprocessingEnabled,
       prevProps.preProcessingValue_brightness === newProps.preProcessingValue_brightness,
       prevProps.preProcessingValue_contrast === newProps.preProcessingValue_contrast,
@@ -75,6 +76,7 @@ class MapPreview extends Component {
       prevProps.optionValue_cropImage_percent_x === newProps.optionValue_cropImage_percent_x,
       prevProps.optionValue_cropImage_percent_y === newProps.optionValue_cropImage_percent_y,
       prevProps.optionValue_staircasing === newProps.optionValue_staircasing,
+      prevProps.optionValue_outline2DMaterial === newProps.optionValue_outline2DMaterial,
       prevProps.optionValue_whereSupportBlocks === newProps.optionValue_whereSupportBlocks,
       prevProps.optionValue_transparency === newProps.optionValue_transparency,
       prevProps.optionValue_transparencyTolerance === newProps.optionValue_transparencyTolerance,
@@ -293,6 +295,7 @@ class MapPreview extends Component {
       optionValue_mapSize_x,
       optionValue_mapSize_y,
       optionValue_staircasing,
+      optionValue_outline2DMaterial,
       optionValue_whereSupportBlocks,
       optionValue_transparency,
       optionValue_transparencyTolerance,
@@ -319,6 +322,7 @@ class MapPreview extends Component {
           pixelsData: e.data.body.pixels.data,
           maps: e.data.body.maps,
           currentSelectedBlocks: e.data.body.currentSelectedBlocks,
+          outlineMaterialCounts: e.data.body.outlineMaterialCounts,
         });
       } else if (e.data.head === "PROGRESS_REPORT") {
         this.setState({ workerProgress: e.data.body });
@@ -340,6 +344,7 @@ class MapPreview extends Component {
         optionValue_mapSize_x: optionValue_mapSize_x,
         optionValue_mapSize_y: optionValue_mapSize_y,
         optionValue_staircasing: optionValue_staircasing,
+        optionValue_outline2DMaterial: optionValue_outline2DMaterial,
         optionValue_whereSupportBlocks: optionValue_whereSupportBlocks,
         optionValue_transparency: optionValue_transparency,
         optionValue_transparencyTolerance: optionValue_transparencyTolerance,

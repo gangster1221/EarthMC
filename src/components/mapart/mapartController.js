@@ -38,6 +38,7 @@ class MapartController extends Component {
     optionValue_cropImage_percent_y: 50,
     optionValue_showGridOverlay: false,
     optionValue_staircasing: MapModes.SCHEMATIC_NBT.staircaseModes.OFF.uniqueId,
+    optionValue_outline2DMaterial: "auto",
     optionValue_whereSupportBlocks: WhereSupportBlocksModes.ALL_OPTIMIZED.uniqueId,
     optionValue_supportBlock: "cobblestone",
     optionValue_transparency: false,
@@ -314,6 +315,10 @@ class MapartController extends Component {
   onOptionChange_staircasing = (e) => {
     const staircasingValue = parseInt(e.target.value);
     this.setState({ optionValue_staircasing: staircasingValue });
+  };
+
+  onOptionChange_outline2DMaterial = (e) => {
+    this.setState({ optionValue_outline2DMaterial: e.target.value });
   };
 
   onOptionChange_transparency = () => {
@@ -795,6 +800,7 @@ class MapartController extends Component {
       optionValue_cropImage_percent_y,
       optionValue_showGridOverlay,
       optionValue_staircasing,
+      optionValue_outline2DMaterial,
       optionValue_whereSupportBlocks,
       optionValue_supportBlock,
       optionValue_transparency,
@@ -862,6 +868,7 @@ class MapartController extends Component {
             optionValue_cropImage_percent_y={optionValue_cropImage_percent_y}
             optionValue_showGridOverlay={optionValue_showGridOverlay}
             optionValue_staircasing={optionValue_staircasing}
+            optionValue_outline2DMaterial={optionValue_outline2DMaterial}
             optionValue_whereSupportBlocks={optionValue_whereSupportBlocks}
             optionValue_transparency={optionValue_transparency}
             optionValue_transparencyTolerance={optionValue_transparencyTolerance}
@@ -905,6 +912,10 @@ class MapartController extends Component {
               onOptionChange_showGridOverlay={this.onOptionChange_showGridOverlay}
               optionValue_staircasing={optionValue_staircasing}
               onOptionChange_staircasing={this.onOptionChange_staircasing}
+              optionValue_outline2DMaterial={optionValue_outline2DMaterial}
+              onOptionChange_outline2DMaterial={this.onOptionChange_outline2DMaterial}
+              currentMaterialsData={currentMaterialsData}
+              selectedBlocks={selectedBlocks}
               optionValue_whereSupportBlocks={optionValue_whereSupportBlocks}
               onOptionChange_WhereSupportBlocks={this.onOptionChange_WhereSupportBlocks}
               optionValue_supportBlock={optionValue_supportBlock}
@@ -955,6 +966,7 @@ class MapartController extends Component {
               optionValue_cropImage_percent_x={optionValue_cropImage_percent_x}
               optionValue_cropImage_percent_y={optionValue_cropImage_percent_y}
               optionValue_staircasing={optionValue_staircasing}
+              optionValue_outline2DMaterial={optionValue_outline2DMaterial}
               optionValue_whereSupportBlocks={optionValue_whereSupportBlocks}
               optionValue_supportBlock={optionValue_supportBlock}
               optionValue_transparency={optionValue_transparency}
