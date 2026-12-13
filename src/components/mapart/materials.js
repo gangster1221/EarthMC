@@ -11,7 +11,7 @@ class Materials extends Component {
             sortMaterials: true,
           };
 
-  alphaColorIdx = 62;
+  alphaColorIdx = 61;
 
   onOnlyMaxPerSplitChange = () => {
     this.setState((currentState) => ({
@@ -36,12 +36,15 @@ class Materials extends Component {
     for (const row of currentMaterialsData.maps) {
       for (const map of row) {
         for (const [colourSetId, materialCount] of Object.entries(map.materials)) {
-          if (colourSetId !== this.alphaColorIdx.toString()) {
-            if (onlyMaxPerSplit) {
-              materialsCount[colourSetId] = Math.max(materialsCount[colourSetId], materialCount);
-            } else {
-              materialsCount[colourSetId] += materialCount;
-            }
+          // Include the Air-column material (Air or Scaffolding) in the
+          // materials list whenever it is selected and has generated cells.
+          if (colourSetId === this.alphaColorIdx.toString() && currentMaterialsData.currentSelectedBlocks[colourSetId] < 0) {
+            continue;
+          }
+          if (onlyMaxPerSplit) {
+            materialsCount[colourSetId] = Math.max(materialsCount[colourSetId], materialCount);
+          } else {
+            materialsCount[colourSetId] += materialCount;
           }
         }
       }

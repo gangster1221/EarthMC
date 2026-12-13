@@ -68,6 +68,7 @@ class MapartController extends Component {
     mapPreviewWorker_inProgress: false,
     viewOnline_NBT: null,
     viewOnline_3D: false,
+    viewOnline_Outline2D: false,
   };
 
   constructor(props) {
@@ -419,7 +420,7 @@ class MapartController extends Component {
   };
 
   onGetViewOnlineNBT = (viewOnline_NBT) => {
-    this.setState({ viewOnline_NBT });
+    this.setState({ viewOnline_NBT, viewOnline_3D: false, viewOnline_Outline2D: false });
   };
 
   downloadBlobFile(downloadBlob, filename) {
@@ -660,13 +661,22 @@ class MapartController extends Component {
   };
 
   onChooseViewOnline3D = () => {
-    this.setState({ viewOnline_3D: true });
+    this.setState({ viewOnline_3D: true, viewOnline_Outline2D: false });
+  };
+
+  onChooseOutline2D = () => {
+    this.setState({ viewOnline_3D: false, viewOnline_Outline2D: true });
+  };
+
+  onChooseViewOnline2D = () => {
+    this.setState({ viewOnline_3D: false, viewOnline_Outline2D: false });
   };
 
   handleViewOnline3DEscape = () => {
     this.setState({
       viewOnline_NBT: null,
       viewOnline_3D: false,
+      viewOnline_Outline2D: false,
     });
   };
 
@@ -811,6 +821,7 @@ class MapartController extends Component {
       mapPreviewWorker_inProgress,
       viewOnline_NBT,
       viewOnline_3D,
+      viewOnline_Outline2D,
     } = this.state;
     return (
       <div className="mapartController">

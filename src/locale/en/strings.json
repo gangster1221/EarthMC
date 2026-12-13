@@ -93,6 +93,7 @@
       "TITLE": "Staircasing",
       "TITLE-TT": "Makes the map 3D. Harder to build, but 3 times the colors!",
       "OFF": "Off (2D)",
+      "OUTLINE": "Outline (2D)",
       "CLASSIC": "On (Classic)",
       "VALLEY": "On (Valley)",
       "FULL-DARK": "Full-Dark",

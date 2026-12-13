@@ -91,6 +91,12 @@ class ViewOnline2D extends Component {
       canvasRef_viewOnline_ctx.fillRect(0, 0, 33 * 128 * optionValue_mapSize_x, 33 * (128 * optionValue_mapSize_y + 1));
       let currentY = null;
       let processedNoobline = false;
+      // Outline 2D adds extra schematic blocks at the same X/Z pixel as the
+      // original map block. The online 2D preview must continue to show the
+      // original map pixel, exactly like the normal preview, rather than
+      // drawing those added outline blocks over it.
+      const drawnOutlinePixels = new Set();
+      const isOutline2D = optionValue_staircasing === MapModes.SCHEMATIC_NBT.staircaseModes.OUTLINE.uniqueId;
       for (const block of viewOnline_NBT_decompressed.value.blocks.value.value) {
         const block_paletteId = block.state.value;
         const block_coords = block.pos.value.value;
@@ -107,6 +113,14 @@ class ViewOnline2D extends Component {
           if (block_paletteId === NBT_palette.length - 1) {
             // last palette entry is support / noobline. don't draw this except on the noobline
             continue;
+          }
+          if (isOutline2D) {
+            const pixelKey = `${block_coords[0]},${block_coords[2]}`;
+            // Original map pixels are emitted before Outline 2D's added
+            // blocks, so the first non-support block at each pixel is the
+            // correct image pixel. Ignore later blocks at that same pixel.
+            if (drawnOutlinePixels.has(pixelKey)) continue;
+            drawnOutlinePixels.add(pixelKey);
           }
         }
         const [int_colourSetId, int_blockId] = this.paletteIdToColourSetIdAndBlockId[block_paletteId];

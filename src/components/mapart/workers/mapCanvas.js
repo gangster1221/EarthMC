@@ -495,6 +495,85 @@ function colourSetIdAndToneToRGB(colourSetId, tone) {
   return coloursJSON[colourSetId]["tonesRGB"][tone];
 }
 
+function applyOutlineToMostCommonMaterial() {
+  if (
+    optionValue_modeNBTOrMapdat !== MapModes.SCHEMATIC_NBT.uniqueId ||
+    optionValue_staircasing !== MapModes.SCHEMATIC_NBT.staircaseModes.OUTLINE.uniqueId
+  ) {
+    return;
+  }
+
+  const width = optionValue_mapSize_x * 128;
+  const height = optionValue_mapSize_y * 128;
+
+  // Pick the most-used selected material across the complete map, not per tile.
+  const materialTotals = {};
+  maps.forEach((row) => row.forEach((map) => {
+    Object.entries(map.materials).forEach(([colourSetId, count]) => {
+      // The Air-column material (including Scaffolding) is a real rendered
+      // material when selected, so it must participate in the same ranking.
+      if (colourSetId !== String(alphaColorIdx) || selectedBlocks[alphaColorIdx] > -1) {
+        materialTotals[colourSetId] = (materialTotals[colourSetId] || 0) + count;
+      }
+    });
+  }));
+
+  const mostCommonMaterial = Object.entries(materialTotals)
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (mostCommonMaterial == null || materialTotals[mostCommonMaterial] === 0) return;
+
+  // Collect every pixel belonging to that material, across map boundaries.
+  const materialCells = new Set();
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const offset = 4 * (y * width + x);
+      const isTransparent = canvasImageData.data[offset + 3] === 0;
+      if (mostCommonMaterial === String(alphaColorIdx)) {
+        if (isTransparent) materialCells.add(y * width + x);
+        continue;
+      }
+      if (isTransparent) continue;
+      const colour = exactRGBToColourSetIdAndTone([
+        canvasImageData.data[offset],
+        canvasImageData.data[offset + 1],
+        canvasImageData.data[offset + 2],
+      ]);
+      if (colour?.colourSetId === mostCommonMaterial) materialCells.add(y * width + x);
+    }
+  }
+
+  // Hollow only the vertical interior of the most-common material.
+  // A common-material pixel is interior only when the same material exists
+  // immediately above AND below it. This deliberately does not inspect left
+  // or right neighbours, so no side walls/side borders are generated.
+  const interior = [];
+  for (const index of materialCells) {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    if (y <= 0 || y + 1 >= height) continue;
+    const above = (y - 1) * width + x;
+    const below = (y + 1) * width + x;
+    if (materialCells.has(above) && materialCells.has(below)) {
+      interior.push(index);
+    }
+  }
+
+  // Mark hollowed pixels as actual air, not as the user's Air-column block.
+  // Alpha remains zero so they stay transparent in previews/material matching;
+  // red=1 is a private marker consumed by the NBT worker.
+  interior.forEach((index) => {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    const map = maps[Math.floor(y / 128)][Math.floor(x / 128)];
+    map.materials[mostCommonMaterial] -= 1;
+    const offset = 4 * index;
+    canvasImageData.data[offset] = 1;
+    canvasImageData.data[offset + 1] = 0;
+    canvasImageData.data[offset + 2] = 0;
+    canvasImageData.data[offset + 3] = 0;
+  });
+}
+
 function getMapartImageDataAndMaterials() {
   for (let y = 0; y < optionValue_mapSize_y; y++) {
     let mapsRowToAdd = [];
@@ -947,6 +1026,11 @@ maps = [];
   setupColourSetsToUse();
   setupExactColourCache();
   getMapartImageDataAndMaterials();
+  // Outline 2D must hollow the interior of the largest connected region
+  // of the most-used material before the NBT worker builds the schematic.
+  // The NBT worker then adds the one-block bottom extensions beneath
+  // non-common original pixels. Keep these two operations in the same mode.
+  applyOutlineToMostCommonMaterial();
   postMessage({
     head: "PIXELS_MATERIALS_CURRENTSELECTEDBLOCKS",
     body: {

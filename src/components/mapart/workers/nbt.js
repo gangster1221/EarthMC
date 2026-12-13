@@ -249,6 +249,16 @@ class Map_NBT {
   constructor(map) {
     this.mapColoursLayout = map.coloursLayout;
     this.mapMaterialsCounts = map.materials;
+    // When the Air/Void column is disabled, transparent pixels use the same
+    // Black Wool fallback as the normal 2D workflow. Include those fallback
+    // pixels in this map's palette counts so their NBT palette entry exists.
+    for (const column of this.mapColoursLayout) {
+      for (const pixel of column) {
+        if (pixel?.fallbackBlackWool) {
+          this.mapMaterialsCounts["28"] = (this.mapMaterialsCounts["28"] || 0) + 1;
+        }
+      }
+    }
     this.NBT_json = {
       name: "",
       value: {
@@ -319,10 +329,20 @@ class Map_NBT {
         };
         // we expect the support block to be something non-exotic with no properties eg netherrack
       } else {
-        let blockNBTData = coloursJSON[colourSetId].blocks[currentSelectedBlocks[colourSetId]].validVersions[optionValue_version.MCVersion];
+        // Outline mode can introduce air even when transparent pixels were not enabled in the palette UI.
+        // Respect the user's Air-column selection: this can be Air (0),
+        // Scaffolding (1), or -1 when the column is disabled.
+        let selectedBlockId = currentSelectedBlocks[colourSetId];
+        // Black Wool is the default fallback for transparent pixels when
+        // Void/Air is not selected. It must remain available even if it is
+        // not separately selected in the material picker.
+        if (colourSetId === "28" && (selectedBlockId == null || selectedBlockId < 0)) {
+          selectedBlockId = 0;
+        }
+        let blockNBTData = coloursJSON[colourSetId].blocks[selectedBlockId].validVersions[optionValue_version.MCVersion];
         if (typeof blockNBTData === "string") {
           // this is of the form eg "&1.12.2"
-          blockNBTData = coloursJSON[colourSetId].blocks[currentSelectedBlocks[colourSetId]].validVersions[blockNBTData.slice(1)];
+          blockNBTData = coloursJSON[colourSetId].blocks[selectedBlockId].validVersions[blockNBTData.slice(1)];
         }
         paletteItemToPush.Name = {
           type: TagTypes.string,
@@ -361,6 +381,84 @@ class Map_NBT {
         body: (columnNumber + 1) / this.mapColoursLayout.length,
       });
     }
+
+    if (optionValue_staircasing === MapModes.SCHEMATIC_NBT.staircaseModes.OUTLINE.uniqueId) {
+      this.applyOutline2D();
+    }
+  }
+
+  applyOutline2D() {
+    // In the normal 2D map orientation, the row below a pixel is Z + 1.
+    // Add one most-common-material block in that next row for each original
+    // non-transparent pixel whose material is not the most common material.
+    // Keep X and Y unchanged. Never replace an existing block or add above,
+    // left, or right of the original pixel.
+    const materialCounts = new Map();
+    for (const column of this.mapColoursLayout) {
+      for (const pixel of column) {
+        if (pixel?.outlineAir) continue;
+        const isActualAir = pixel.colourSetId === String(alphaColorIdx) && Number(currentSelectedBlocks[alphaColorIdx]) !== 1;
+        if (isActualAir) continue;
+        materialCounts.set(pixel.colourSetId, (materialCounts.get(pixel.colourSetId) || 0) + 1);
+      }
+    }
+
+    let mostCommonColourSetId = null;
+    let mostCommonCount = 0;
+    for (const [colourSetId, count] of materialCounts.entries()) {
+      if (count > mostCommonCount) {
+        mostCommonColourSetId = colourSetId;
+        mostCommonCount = count;
+      }
+    }
+    if (mostCommonColourSetId === null) return;
+
+    const blocks = this.NBT_json.value.blocks.value.value;
+    const positionKey = (x, y, z) => `${x},${y},${z}`;
+    const occupied = new Set(
+      blocks.map((block) => {
+        const [x, y, z] = block.pos.value.value;
+        return positionKey(x, y, z);
+      })
+    );
+    const originalPixelBlocks = new Map();
+
+    // Match each original map pixel to its generated physical block.
+    for (const block of blocks) {
+      const [x, , z] = block.pos.value.value;
+      if (z <= 0 || !this.mapColoursLayout[x] || !this.mapColoursLayout[x][z - 1]) continue;
+      const pixel = this.mapColoursLayout[x][z - 1];
+      if (this.palette_paletteId_colourSetId[block.state.value] === pixel.colourSetId) {
+        const pixelKey = `${x},${z}`;
+        if (!originalPixelBlocks.has(pixelKey)) originalPixelBlocks.set(pixelKey, block);
+      }
+    }
+
+    const additions = [];
+    for (let x = 0; x < this.mapColoursLayout.length; x++) {
+      const column = this.mapColoursLayout[x];
+      for (let row = 0; row < column.length; row++) {
+        const pixel = column[row];
+        if (
+          pixel.colourSetId === String(alphaColorIdx) ||
+          pixel.colourSetId === mostCommonColourSetId
+        ) continue;
+
+        const z = row + 1;
+        const originalBlock = originalPixelBlocks.get(`${x},${z}`);
+        if (!originalBlock) continue;
+
+        const y = originalBlock.pos.value.value[1];
+        const belowZ = z + 1;
+        const key = positionKey(x, y, belowZ);
+        if (occupied.has(key)) continue;
+
+        additions.push(this.returnPhysicalBlock(x, y, belowZ, mostCommonColourSetId));
+        occupied.add(key);
+      }
+    }
+
+    if (additions.length > 0) blocks.push(...additions);
   }
 
   getPhysicalLayout_individualColumn(columnNumber) {
@@ -368,7 +466,8 @@ class Map_NBT {
     let physicalColumn = [];
     let currentHeight;
     switch (optionValue_staircasing) {
-      case MapModes.SCHEMATIC_NBT.staircaseModes.OFF.uniqueId: {
+      case MapModes.SCHEMATIC_NBT.staircaseModes.OFF.uniqueId:
+      case MapModes.SCHEMATIC_NBT.staircaseModes.OUTLINE.uniqueId: {
         // start at y = 2 for flat maps; this covers the cases of support blocks 1 and or 2 blocks below
         currentHeight = 2;
         break;
@@ -426,11 +525,15 @@ class Map_NBT {
         }
       }
 
-      physicalColumn.push(this.returnPhysicalBlock(columnNumber, currentHeight, rowNumber + 1, coloursLayoutBlock.colourSetId));
+      // Hollowed Outline 2D pixels are genuine air. Do not emit the selected
+      // Air-column block (which may be Scaffolding) at these positions.
+      if (!coloursLayoutBlock.outlineAir) {
+        physicalColumn.push(this.returnPhysicalBlock(columnNumber, currentHeight, rowNumber + 1, coloursLayoutBlock.colourSetId));
+      }
       // the + 1 is because the noobline offsets everything South one block
 
-      // read docs/supportBlocks.md to know how this works
-      switch (optionValue_whereSupportBlocks) {
+      // Do not create support blocks underneath genuine air either.
+      if (!coloursLayoutBlock.outlineAir) switch (optionValue_whereSupportBlocks) {
         case WhereSupportBlocksModes.NONE.uniqueId: {
           break;
         }
@@ -628,6 +731,7 @@ class Map_NBT {
         break;
       }
       case MapModes.SCHEMATIC_NBT.staircaseModes.OFF.uniqueId:
+      case MapModes.SCHEMATIC_NBT.staircaseModes.OUTLINE.uniqueId:
       case MapModes.SCHEMATIC_NBT.staircaseModes.FULL_DARK.uniqueId:
       case MapModes.SCHEMATIC_NBT.staircaseModes.FULL_LIGHT.uniqueId: {
         break;
@@ -646,10 +750,14 @@ class Map_NBT {
   }
 
   setNBT_json_size() {
+    const maxZ = this.NBT_json.value.blocks.value.value.reduce(
+      (max, block) => Math.max(max, block.pos.value.value[2]),
+      this.mapColoursLayout[0].length
+    );
     this.NBT_json.value.size.value.value = [
       this.mapColoursLayout.length,
       this.columnHeightsCache.reduce((a, b) => (a > b ? a : b)) + 1,
-      this.mapColoursLayout[0].length + 1,
+      maxZ + 1,
     ];
   }
 
@@ -798,13 +906,32 @@ function exactRGBToColourSetIdAndTone(pixelRGB) {
   if (pixelRGB[3] !== 0) {
     const RGBBinary = (pixelRGB[0] << 16) + (pixelRGB[1] << 8) + pixelRGB[2];
     return exactColourCache.get(RGBBinary);
-  } else {
-    return exactColourCache.get(0); // transparent
   }
+
+  const voidSelection = currentSelectedBlocks?.[alphaColorIdx];
+  const voidIsDisabled = voidSelection == null || voidSelection < 0;
+  const blackWoolFallback = { colourSetId: "28", tone: "normal", fallbackBlackWool: true };
+
+  if (pixelRGB[0] === 1 && pixelRGB[1] === 0 && pixelRGB[2] === 0) {
+    // Outline hollowing creates actual air only when Void/Air is selected.
+    // Otherwise match the normal 2D fallback: Black Wool.
+    if (voidIsDisabled) return blackWoolFallback;
+    return { colourSetId: alphaColorIdx.toString(), tone: "normal", outlineAir: true };
+  }
+
+  // Transparent source pixels use Black Wool when the Void/Air column is
+  // disabled, matching the normal 2D material fallback.
+  if (voidIsDisabled) return blackWoolFallback;
+  return exactColourCache.get(0);
 }
 
 function isSupportBlockMandatoryForColourSetIdAndTone(colourSetIdAndTone) {
-  return coloursJSON[colourSetIdAndTone.colourSetId].blocks[currentSelectedBlocks[colourSetIdAndTone.colourSetId]].supportBlockMandatory;
+  if (!colourSetIdAndTone || colourSetIdAndTone.colourSetId == null) return false;
+  const colourSet = coloursJSON?.[colourSetIdAndTone.colourSetId];
+  if (!colourSet) return false;
+  const selectedBlockId = currentSelectedBlocks?.[colourSetIdAndTone.colourSetId];
+  if (selectedBlockId == null || selectedBlockId < 0) return false;
+  return colourSet.blocks?.[selectedBlockId]?.supportBlockMandatory === true;
 }
 
 function mergeMaps() {

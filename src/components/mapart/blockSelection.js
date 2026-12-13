@@ -24,6 +24,7 @@ class BlockSelection extends Component {
     let background;
     switch (optionValue_staircasing) {
       case MapModes.SCHEMATIC_NBT.staircaseModes.OFF.uniqueId:
+      case MapModes.SCHEMATIC_NBT.staircaseModes.OUTLINE.uniqueId:
       case MapModes.MAPDAT.staircaseModes.OFF.uniqueId: {
         background = this.cssRGB(colourSet.tonesRGB.normal);
         break;
@@ -85,6 +86,13 @@ class BlockSelection extends Component {
   getColourSetTones = (colourSetId, colourSet, disabledTones, onToggleColourTone) => {
     const { optionValue_staircasing } = this.props;
     switch (optionValue_staircasing) {
+      case MapModes.SCHEMATIC_NBT.staircaseModes.OFF.uniqueId:
+      case MapModes.SCHEMATIC_NBT.staircaseModes.OUTLINE.uniqueId:
+        return (
+          <Tooltip tooltipText="NORMAL SHADE">
+            <div className="colourSetBox" onClick={() => onToggleColourTone(colourSetId, "normal")} style={{ background: this.cssRGB(colourSet.tonesRGB.normal), cursor: "pointer", ...(!disabledTones[colourSetId].has("normal") && { filter: "drop-shadow(0 0 4px #658968)" }) }} />
+          </Tooltip>
+        );
       case MapModes.SCHEMATIC_NBT.staircaseModes.CLASSIC.uniqueId:
       case MapModes.SCHEMATIC_NBT.staircaseModes.VALLEY.uniqueId:
         return (

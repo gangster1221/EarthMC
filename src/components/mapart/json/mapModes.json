@@ -9,6 +9,12 @@
         "toneKeys": ["normal"],
         "extra": false
       },
+      "OUTLINE": {
+        "uniqueId": 15,
+        "localeKey": "MAP-SETTINGS/3D/OUTLINE",
+        "toneKeys": ["normal"],
+        "extra": false
+      },
       "CLASSIC": {
         "uniqueId": 1,
         "localeKey": "MAP-SETTINGS/3D/CLASSIC",
